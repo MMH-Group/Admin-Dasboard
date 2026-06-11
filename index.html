@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Software House — Admin Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ─── SIDEBAR ─────────────────────────────── */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: 220px;
+      height: 100vh;
+      background: #1c1c1e;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+      gap: 4px;
+    }
+
+    .sidebar-logo {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      padding: 0 0.5rem 1.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 0.5rem;
+    }
+    .sidebar-logo span { color: #5C8EF5; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.55);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); }
+    .nav-item.active { background: rgba(92,142,245,0.18); color: #7AAAFF; }
+    .nav-icon { font-size: 18px; width: 20px; text-align: center; }
+
+    /* ─── MAIN CONTENT ────────────────────────── */
+    .main {
+      margin-left: 220px;
+      padding: 2rem 2rem 3rem;
+      max-width: 1100px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 600; }
+    .topbar-meta { font-size: 13px; color: #888; }
+
+    /* ─── METRIC CARDS ────────────────────────── */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 2rem;
+    }
+
+    .metric-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e8e8e6;
+      padding: 1.1rem 1.25rem;
+    }
+    .metric-label {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    .metric-value {
+      font-size: 26px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 4px;
+    }
+    .metric-delta { font-size: 12px; font-weight: 500; }
+    .up { color: #2d7a3a; }
+    .down { color: #c0392b; }
+
+    /* ─── CHART CARDS ─────────────────────────── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .charts-row.full { grid-template-columns: 1fr; }
+
+    .chart-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e8e8e6;
+      padding: 1.25rem 1.5rem 1rem;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+    }
+    .chart-title { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+    .chart-sub { font-size: 12px; color: #999; margin-top: 2px; }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #666;
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* ─── DATA EDITABLE SECTION ───────────────── */
+    .edit-section {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e8e8e6;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+    }
+    .edit-section h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: #1a1a1a;
+    }
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .edit-field label {
+      display: block;
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 4px;
+    }
+    .edit-field input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #fafaf9;
+      color: #1a1a1a;
+      outline: none;
+      transition: border 0.15s;
+    }
+    .edit-field input:focus { border-color: #5C8EF5; background: #fff; }
+
+    .btn-update {
+      margin-top: 1rem;
+      padding: 8px 20px;
+      background: #5C8EF5;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-update:hover { background: #4075e0; }
+
+    .section-divider {
+      font-size: 11px;
+      font-weight: 600;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 2rem 0 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 1rem; }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── SIDEBAR ────────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">Alpha<span>Solutions</span></div>
+  <a class="nav-item active" href="#">
+    <span class="nav-icon">📊</span> Dashboard
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">📁</span> Projects
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">👥</span> Team
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">💰</span> Finance
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">📋</span> Reports
+  </a>
+  <a class="nav-item" href="#">
+    <span class="nav-icon">⚙️</span> Settings
+  </a>
+</nav>
+
+<!-- ─── MAIN ───────────────────────────────────── -->
+<main class="main">
+
+  <div class="topbar">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <div class="topbar-meta">Software House Overview — 2026</div>
+    </div>
+    <div class="topbar-meta" id="live-date"></div>
+  </div>
+
+  <!-- Metric Cards -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total Revenue</div>
+      <div class="metric-value" id="m-revenue">$284K</div>
+      <div class="metric-delta up">↑ 12% vs last month</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Active Projects</div>
+      <div class="metric-value" id="m-projects">23</div>
+      <div class="metric-delta up">↑ 3 new this month</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Team Members</div>
+      <div class="metric-value" id="m-team">47</div>
+      <div class="metric-delta up">↑ 5 hired</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg Delivery</div>
+      <div class="metric-value" id="m-delivery">18d</div>
+      <div class="metric-delta down">↓ 2d slower</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Client Satisfaction</div>
+      <div class="metric-value" id="m-csat">91%</div>
+      <div class="metric-delta up">↑ 4% this quarter</div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <div class="charts-row full">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly Revenue vs Expenses</div>
+          <div class="chart-sub">Jan – Dec 2024 (in $K)</div>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#5C8EF5;"></span>Revenue</span>
+        <span><span class="legend-dot" style="background:#e2613a; border:1px dashed #e2613a;"></span>Expenses</span>
+      </div>
+      <div style="position:relative; width:100%; height:250px;">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row 2 -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Projects by Category</div>
+          <div class="chart-sub">Quarterly, 2024</div>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#5C8EF5;"></span>Web Dev</span>
+        <span><span class="legend-dot" style="background:#3B6D11;"></span>Mobile</span>
+        <span><span class="legend-dot" style="background:#73726c;"></span>AI/ML</span>
+        <span><span class="legend-dot" style="background:#854F0B;"></span>DevOps</span>
+      </div>
+      <div style="position:relative; width:100%; height:220px;">
+        <canvas id="projectChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Team Utilization %</div>
+          <div class="chart-sub">Last 6 months</div>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#1D9E75;"></span>Frontend</span>
+        <span><span class="legend-dot" style="background:#378ADD;"></span>Backend</span>
+        <span><span class="legend-dot" style="background:#D85A30;"></span>QA</span>
+      </div>
+      <div style="position:relative; width:100%; height:220px;">
+        <canvas id="utilChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EDIT DATA SECTION ─────────────────────── -->
+  <p class="section-divider">✏️ Edit Dashboard Data</p>
+
+  <div class="edit-section">
+    <h2>Metric Cards</h2>
+    <div class="edit-grid">
+      <div class="edit-field">
+        <label>Total Revenue (e.g. $284K)</label>
+        <input id="in-revenue" type="text" value="$284K" />
+      </div>
+      <div class="edit-field">
+        <label>Active Projects</label>
+        <input id="in-projects" type="number" value="23" />
+      </div>
+      <div class="edit-field">
+        <label>Team Members</label>
+        <input id="in-team" type="number" value="47" />
+      </div>
+      <div class="edit-field">
+        <label>Avg Delivery (e.g. 18d)</label>
+        <input id="in-delivery" type="text" value="18d" />
+      </div>
+      <div class="edit-field">
+        <label>Client Satisfaction %</label>
+        <input id="in-csat" type="text" value="91%" />
+      </div>
+    </div>
+    <button class="btn-update" onclick="updateMetrics()">Update Cards</button>
+  </div>
+
+  <div class="edit-section" style="margin-top:14px;">
+    <h2>Revenue Chart Data (12 monthly values, comma-separated)</h2>
+    <div class="edit-grid">
+      <div class="edit-field" style="grid-column: 1/-1;">
+        <label>Revenue ($K) — Jan to Dec</label>
+        <input id="in-rev-data" type="text" value="180,195,210,225,240,248,255,265,275,290,302,310" />
+      </div>
+      <div class="edit-field" style="grid-column: 1/-1;">
+        <label>Expenses ($K) — Jan to Dec</label>
+        <input id="in-exp-data" type="text" value="90,98,105,112,118,122,128,135,140,148,154,160" />
+      </div>
+    </div>
+    <button class="btn-update" onclick="updateRevenue()">Update Revenue Chart</button>
+  </div>
+
+  <div class="edit-section" style="margin-top:14px;">
+    <h2>Team Utilization (6 monthly values each, comma-separated)</h2>
+    <div class="edit-grid">
+      <div class="edit-field" style="grid-column: 1/-1;">
+        <label>Frontend %</label>
+        <input id="in-fe" type="text" value="72,75,80,85,88,90" />
+      </div>
+      <div class="edit-field" style="grid-column: 1/-1;">
+        <label>Backend %</label>
+        <input id="in-be" type="text" value="80,82,78,88,92,89" />
+      </div>
+      <div class="edit-field" style="grid-column: 1/-1;">
+        <label>QA %</label>
+        <input id="in-qa" type="text" value="65,68,72,70,75,78" />
+      </div>
+    </div>
+    <button class="btn-update" onclick="updateUtil()">Update Utilization Chart</button>
+  </div>
+
+</main>
+
+<script>
+  // Live date
+  document.getElementById('live-date').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  const parseCSV = str => str.split(',').map(v => parseFloat(v.trim())).filter(n => !isNaN(n));
+
+  // ── Revenue Chart ──────────────────────────────
+  const revCtx = document.getElementById('revenueChart').getContext('2d');
+  const revenueChart = new Chart(revCtx, {
+    type: 'line',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      datasets: [
+        {
+          label: 'Revenue',
+          data: [180,195,210,225,240,248,255,265,275,290,302,310],
+          borderColor: '#5C8EF5',
+          backgroundColor: 'rgba(92,142,245,0.07)',
+          borderWidth: 2.5,
+          pointRadius: 3.5,
+          tension: 0.35,
+          fill: true
+        },
+        {
+          label: 'Expenses',
+          data: [90,98,105,112,118,122,128,135,140,148,154,160],
+          borderColor: '#e2613a',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [6,4],
+          pointRadius: 3,
+          tension: 0.35
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => '$'+v+'K', font:{size:11} }, grid: { color:'rgba(0,0,0,0.05)' } },
+        x: { ticks: { font:{size:11}, autoSkip:false, maxRotation:0 }, grid:{ display:false } }
+      }
+    }
+  });
+
+  // ── Project Chart ──────────────────────────────
+  const projCtx = document.getElementById('projectChart').getContext('2d');
+  const projectChart = new Chart(projCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Q1','Q2','Q3','Q4'],
+      datasets: [
+        { label:'Web Dev', data:[8,10,7,12], backgroundColor:'#5C8EF5' },
+        { label:'Mobile',  data:[4,6,5,7],   backgroundColor:'#3B6D11' },
+        { label:'AI/ML',   data:[2,3,5,6],   backgroundColor:'#73726c' },
+        { label:'DevOps',  data:[3,4,5,6],   backgroundColor:'#854F0B' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks:{font:{size:11}}, grid:{color:'rgba(0,0,0,0.05)'} },
+        x: { ticks:{font:{size:11}, autoSkip:false}, grid:{display:false} }
+      }
+    }
+  });
+
+  // ── Utilization Chart ──────────────────────────
+  const utilCtx = document.getElementById('utilChart').getContext('2d');
+  const utilChart = new Chart(utilCtx, {
+    type: 'line',
+    data: {
+      labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+      datasets: [
+        { label:'Frontend', data:[72,75,80,85,88,90], borderColor:'#1D9E75', backgroundColor:'transparent', borderWidth:2, pointRadius:4, tension:0.3 },
+        { label:'Backend',  data:[80,82,78,88,92,89], borderColor:'#378ADD', backgroundColor:'transparent', borderWidth:2, pointRadius:4, tension:0.3 },
+        { label:'QA',       data:[65,68,72,70,75,78], borderColor:'#D85A30', backgroundColor:'transparent', borderWidth:2, pointRadius:4, tension:0.3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min:50, max:100, ticks:{ callback: v=>v+'%', font:{size:11} }, grid:{color:'rgba(0,0,0,0.05)'} },
+        x: { ticks:{font:{size:11}, autoSkip:false}, grid:{display:false} }
+      }
+    }
+  });
+
+  // ── Update Functions ───────────────────────────
+  function updateMetrics() {
+    document.getElementById('m-revenue').textContent  = document.getElementById('in-revenue').value;
+    document.getElementById('m-projects').textContent = document.getElementById('in-projects').value;
+    document.getElementById('m-team').textContent     = document.getElementById('in-team').value;
+    document.getElementById('m-delivery').textContent = document.getElementById('in-delivery').value;
+    document.getElementById('m-csat').textContent     = document.getElementById('in-csat').value;
+  }
+
+  function updateRevenue() {
+    const rev = parseCSV(document.getElementById('in-rev-data').value);
+    const exp = parseCSV(document.getElementById('in-exp-data').value);
+    if (rev.length === 12) revenueChart.data.datasets[0].data = rev;
+    if (exp.length === 12) revenueChart.data.datasets[1].data = exp;
+    revenueChart.update();
+  }
+
+  function updateUtil() {
+    const fe = parseCSV(document.getElementById('in-fe').value);
+    const be = parseCSV(document.getElementById('in-be').value);
+    const qa = parseCSV(document.getElementById('in-qa').value);
+    if (fe.length === 6) utilChart.data.datasets[0].data = fe;
+    if (be.length === 6) utilChart.data.datasets[1].data = be;
+    if (qa.length === 6) utilChart.data.datasets[2].data = qa;
+    utilChart.update();
+  }
+</script>
+</body>
+</html>
